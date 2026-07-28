@@ -1,0 +1,46 @@
+import { defineComponent, computed } from 'vue/dist/vue.esm-bundler.js';
+import { useOrderStore } from '@/stores/order';
+import OrderItem from '@/components/OrderItem.ts';
+import { useRouter } from 'vue-router';
+import './Orders.scss';
+
+export default defineComponent({
+  name: 'OrdersView',
+  components: { OrderItem },
+  setup() {
+    const orderStore = useOrderStore();
+    const router = useRouter();
+
+    const sortedOrders = computed(() =>
+      [...orderStore.orderList].sort((a, b) =>
+        new Date(b.createTime).getTime() - new Date(a.createTime).getTime()
+      )
+    );
+
+    const goShopping = () => router.push('/products');
+
+    return { sortedOrders, goShopping, orderStore };
+  },
+  template: `
+    <div class="orders-page">
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">我的订单</h1>
+          <p class="page-subtitle">共 {{ orderStore.orderList.length }} 笔订单，累计消费 ¥{{ orderStore.totalSpent }}</p>
+        </div>
+        <button class="btn btn-primary" @click="goShopping">继续购物</button>
+      </div>
+
+      <div v-if="sortedOrders.length === 0" class="empty-orders">
+        <div class="empty-icon">📦</div>
+        <h2>暂无订单</h2>
+        <p>快去挑选心仪的商品吧</p>
+        <button class="btn btn-primary btn-lg" @click="goShopping">去购物</button>
+      </div>
+
+      <div v-else class="orders-list">
+        <OrderItem v-for="order in sortedOrders" :key="order.orderNo" :order="order" />
+      </div>
+    </div>
+  `,
+});

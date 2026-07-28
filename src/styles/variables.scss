@@ -1,0 +1,61 @@
+// 颜色变量
+$primary: hsl(16 90% 55%);
+$primary-hover: hsl(16 90% 48%);
+$primary-foreground: #ffffff;
+
+$background: hsl(210 20% 98%);
+$foreground: hsl(222 20% 14%);
+$muted-foreground: hsl(215 12% 45%);
+
+$card: #ffffff;
+$card-foreground: hsl(222 20% 14%);
+
+$border: hsl(214 15% 88%);
+$input: hsl(214 15% 88%);
+
+$accent: hsl(210 15% 94%);
+$accent-foreground: hsl(222 20% 14%);
+
+$destructive: hsl(0 84% 60%);
+$success: hsl(130 54% 42%);
+$warning: hsl(26 90% 49%);
+
+// 顶部导航深色
+$navbar-bg: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+$navbar-text: rgba(255, 255, 255, 0.75);
+$navbar-text-active: #ffffff;
+
+// 布局
+$content-max-width: 1200px;
+$navbar-height: 64px;
+
+// 圆角
+$radius-sm: 6px;
+$radius-md: 8px;
+$radius-lg: 12px;
+$radius-xl: 16px;
+
+// 阴影
+$shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+$shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.08), 0 2px 4px -2px rgba(0, 0, 0, 0.05);
+$shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.08), 0 4px 6px -4px rgba(0, 0, 0, 0.05);
+$shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.05);
+
+// 间距基准 8px
+$space-1: 4px;
+$space-2: 8px;
+$space-3: 12px;
+$space-4: 16px;
+$space-5: 20px;
+$space-6: 24px;
+$space-8: 32px;
+$space-10: 40px;
+
+// 字号
+$text-xs: 12px;
+$text-sm: 14px;
+$text-base: 16px;
+$text-lg: 18px;
+$text-xl: 20px;
+$text-2xl: 24px;
+$text-3xl: 30px;
