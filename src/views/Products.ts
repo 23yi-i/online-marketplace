@@ -1,10 +1,24 @@
-import { defineComponent, ref, computed } from 'vue/dist/vue.esm-bundler.js';
+import { defineComponent, computed, onMounted, ref, watch } from 'vue/dist/vue.esm-bundler.js';
 import { useRoute, useRouter } from 'vue-router';
-import { MOCK_PRODUCTS, CATEGORIES, type IProduct } from '@/mock/products';
+import { listCategories } from '@/api/category';
+import { pageProducts } from '@/api/product';
+import type { ICategory, IProduct } from '@/api/types';
 import GoodsCard from '@/components/GoodsCard.ts';
 import CartDrawer from '@/components/CartDrawer.ts';
 import { useCartStore } from '@/stores/cart';
 import './Products.scss';
+
+interface ICategoryTab {
+  key: string;
+  name: string;
+  icon: string;
+}
+
+/** 分类图标：后端分类 id → 图标（保持原有视觉） */
+const CATEGORY_ICONS: Record<string, string> = {
+  '1': '📱',
+  '2': '🏠',
+};
 
 export default defineComponent({
   name: 'ProductsView',
@@ -15,28 +29,67 @@ export default defineComponent({
     const cartStore = useCartStore();
     const showCart = ref(false);
     const keyword = ref('');
-
-    const categories = [
+    const categories = ref<ICategoryTab[]>([
       { key: 'all', name: '全部商品', icon: '🏪' },
-      { key: 'category1', name: '数码产品', icon: '📱' },
-      { key: 'category2', name: '日用百货', icon: '🏠' },
-    ];
+    ]);
+    const products = ref<IProduct[]>([]);
+    const loading = ref(false);
+    const errorMsg = ref('');
+    let keywordTimer: ReturnType<typeof setTimeout> | null = null;
 
     const activeCategory = computed(() => {
       const cat = route.query.category as string;
       return cat || 'all';
     });
 
-    const filteredProducts = computed(() => {
-      let list: IProduct[] = MOCK_PRODUCTS;
-      if (activeCategory.value !== 'all') {
-        list = list.filter(p => p.categoryId === activeCategory.value);
+    const loadCategories = async () => {
+      try {
+        const list = await listCategories();
+        categories.value = [
+          { key: 'all', name: '全部商品', icon: '🏪' },
+          ...list.map((cat: ICategory) => ({
+            key: `category${cat.id}`,
+            name: cat.name,
+            icon: CATEGORY_ICONS[String(cat.id)] || '🛍️',
+          })),
+        ];
+      } catch {
+        // 分类接口失败时保留「全部商品」标签，商品列表仍可浏览
       }
-      if (keyword.value.trim()) {
-        const kw = keyword.value.trim().toLowerCase();
-        list = list.filter(p => p.name.toLowerCase().includes(kw));
+    };
+
+    const loadProducts = async () => {
+      loading.value = true;
+      errorMsg.value = '';
+      try {
+        const page = await pageProducts({
+          categoryId:
+            activeCategory.value === 'all'
+              ? undefined
+              : activeCategory.value.replace('category', ''),
+          name: keyword.value.trim() || undefined,
+          page: 1,
+          pageSize: 100,
+        });
+        products.value = page.records;
+      } catch (error) {
+        products.value = [];
+        errorMsg.value = (error as Error)?.message || '商品加载失败';
+      } finally {
+        loading.value = false;
       }
-      return list;
+    };
+
+    watch(activeCategory, () => {
+      void loadProducts();
+    });
+
+    // 输入搜索关键词时做 300ms 防抖，避免每个字符都请求后端
+    watch(keyword, () => {
+      if (keywordTimer) clearTimeout(keywordTimer);
+      keywordTimer = setTimeout(() => {
+        void loadProducts();
+      }, 300);
     });
 
     const handleCategoryClick = (key: string) => {
@@ -47,14 +100,25 @@ export default defineComponent({
       }
     };
 
-    const openCart = () => { showCart.value = true; };
+    const openCart = () => {
+      showCart.value = true;
+      void cartStore.loadCart();
+    };
     const closeCart = () => { showCart.value = false; };
+
+    onMounted(() => {
+      void loadCategories();
+      void loadProducts();
+      void cartStore.loadCart();
+    });
 
     return {
       categories,
       activeCategory,
-      filteredProducts,
+      products,
       keyword,
+      loading,
+      errorMsg,
       handleCategoryClick,
       showCart,
       openCart,
@@ -101,13 +165,23 @@ export default defineComponent({
         </button>
       </div>
 
-      <div v-if="filteredProducts.length === 0" class="empty-state">
+      <div v-if="loading" class="empty-state">
+        <div class="empty-icon">⏳</div>
+        <p>加载中...</p>
+      </div>
+
+      <div v-else-if="errorMsg" class="empty-state">
+        <div class="empty-icon">⚠️</div>
+        <p>{{ errorMsg }}</p>
+      </div>
+
+      <div v-else-if="products.length === 0" class="empty-state">
         <div class="empty-icon">🔍</div>
         <p>暂无相关商品</p>
       </div>
 
       <div v-else class="products-grid">
-        <GoodsCard v-for="product in filteredProducts" :key="product.id" :goods="product" />
+        <GoodsCard v-for="product in products" :key="product.id" :goods="product" />
       </div>
 
       <CartDrawer v-if="showCart" @close="closeCart" />

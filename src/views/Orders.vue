@@ -1,8 +1,13 @@
 <script setup lang="ts">
+import { onMounted } from 'vue';
 import { useOrderStore } from '@/stores/order';
 import OrderItem from '@/components/OrderItem.vue';
 
 const orderStore = useOrderStore();
+
+onMounted(() => {
+  void orderStore.loadOrders();
+});
 </script>
 
 <template>
@@ -12,7 +17,19 @@ const orderStore = useOrderStore();
       <span class="orders-count">共 {{ orderStore.orderList.length }} 笔订单</span>
     </div>
 
-    <div v-if="orderStore.orderList.length === 0" class="empty-orders">
+    <div v-if="orderStore.loading && orderStore.orderList.length === 0" class="empty-orders">
+      <div class="empty-icon">⏳</div>
+      <h3 class="empty-title">加载中...</h3>
+      <p class="empty-desc">正在获取您的订单</p>
+    </div>
+
+    <div v-else-if="orderStore.errorMsg" class="empty-orders">
+      <div class="empty-icon">⚠️</div>
+      <h3 class="empty-title">订单加载失败</h3>
+      <p class="empty-desc">{{ orderStore.errorMsg }}</p>
+    </div>
+
+    <div v-else-if="orderStore.orderList.length === 0" class="empty-orders">
       <div class="empty-icon">📦</div>
       <h3 class="empty-title">暂无订单</h3>
       <p class="empty-desc">快去挑选心仪的商品吧~</p>

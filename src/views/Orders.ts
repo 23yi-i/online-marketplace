@@ -1,4 +1,4 @@
-import { defineComponent, computed } from 'vue/dist/vue.esm-bundler.js';
+import { defineComponent, computed, onMounted } from 'vue/dist/vue.esm-bundler.js';
 import { useOrderStore } from '@/stores/order';
 import OrderItem from '@/components/OrderItem.ts';
 import { useRouter } from 'vue-router';
@@ -19,6 +19,10 @@ export default defineComponent({
 
     const goShopping = () => router.push('/products');
 
+    onMounted(() => {
+      void orderStore.loadOrders();
+    });
+
     return { sortedOrders, goShopping, orderStore };
   },
   template: `
@@ -31,7 +35,19 @@ export default defineComponent({
         <button class="btn btn-primary" @click="goShopping">继续购物</button>
       </div>
 
-      <div v-if="sortedOrders.length === 0" class="empty-orders">
+      <div v-if="orderStore.loading && sortedOrders.length === 0" class="empty-orders">
+        <div class="empty-icon">⏳</div>
+        <h2>加载中...</h2>
+        <p>正在获取您的订单</p>
+      </div>
+
+      <div v-else-if="orderStore.errorMsg" class="empty-orders">
+        <div class="empty-icon">⚠️</div>
+        <h2>订单加载失败</h2>
+        <p>{{ orderStore.errorMsg }}</p>
+      </div>
+
+      <div v-else-if="sortedOrders.length === 0" class="empty-orders">
         <div class="empty-icon">📦</div>
         <h2>暂无订单</h2>
         <p>快去挑选心仪的商品吧</p>

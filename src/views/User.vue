@@ -2,29 +2,34 @@
 import { ref, onMounted, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useUserStore } from '@/stores/user';
+import { useCartStore } from '@/stores/cart';
 import LoginForm from '@/components/LoginForm.vue';
 import UserInfo from '@/components/UserInfo.vue';
 
 const userStore = useUserStore();
+const cartStore = useCartStore();
 const route = useRoute();
 const router = useRouter();
 
 const errorMsg = ref('');
 const tipMsg = ref('');
 
-const handleLogin = (data: { account: string; password: string }) => {
+const handleLogin = async (data: { account: string; password: string }) => {
   errorMsg.value = '';
-  const success = userStore.login(data.account, data.password);
+  const success = await userStore.login(data.account, data.password);
   if (success) {
+    // 登录成功后拉取服务端购物车（含退出登录前已加入的商品）
+    await cartStore.loadCart();
     const redirect = (route.query.redirect as string) || '/products';
     router.push(redirect);
   } else {
-    errorMsg.value = '账号或密码错误';
+    errorMsg.value = userStore.loginError || '账号或密码错误';
   }
 };
 
-const handleLogout = () => {
+const handleLogout = async () => {
   // 退出后停留在当前页，展示登录表单
+  await cartStore.loadCart();
 };
 
 onMounted(() => {
