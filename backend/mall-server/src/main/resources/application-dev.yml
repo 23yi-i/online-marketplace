@@ -1,0 +1,14 @@
+mall:
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    host: localhost
+    port: 3306
+    database: online_mall
+    username: root
+    password: Q1w2e3r4!
+  redis:
+    host: localhost
+    port: 6379
+    #本机 redis 未设置密码时保持为空
+    password:
+    database: 0

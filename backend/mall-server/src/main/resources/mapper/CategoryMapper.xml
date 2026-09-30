@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.mall.mapper.CategoryMapper">
+
+    <select id="listWithProductCount" resultType="com.mall.vo.CategoryVO">
+        select c.id,
+               c.name,
+               c.sort,
+               c.status,
+               (select count(1) from product p where p.category_id = c.id and p.status = 1) as product_count
+        from category c
+        <where>
+            <if test="status != null">
+                and c.status = #{status}
+            </if>
+        </where>
+        order by c.sort asc, c.id asc
+    </select>
+
+    <select id="getById" resultType="com.mall.entity.Category">
+        select * from category where id = #{id}
+    </select>
+
+</mapper>
