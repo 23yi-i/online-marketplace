@@ -1,9 +1,8 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue';
+import { ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useCartStore } from '@/stores/cart';
-import { listCategories } from '@/api/category';
-import type { ICategory } from '@/api/types';
+import { CATEGORIES } from '@/mock/products';
 import CartDrawer from '@/components/CartDrawer.vue';
 
 const cartStore = useCartStore();
@@ -11,27 +10,9 @@ const route = useRoute();
 const router = useRouter();
 
 const showCart = ref(false);
-/** 分类列表来自后端 `/user/category/list` */
-const categories = ref<ICategory[]>([]);
-const loadingCategories = ref(false);
-
-/** 后端分类 id（1 / 2）对应前端路由 /category1 /category2，见 API.md 第 8 节 */
-const routeOfCategory = (categoryId: string) => `/category${categoryId}`;
-
-const loadCategories = async () => {
-  loadingCategories.value = true;
-  try {
-    categories.value = await listCategories();
-  } catch {
-    categories.value = [];
-  } finally {
-    loadingCategories.value = false;
-  }
-};
 
 const openCart = () => {
   showCart.value = true;
-  void cartStore.loadCart();
 };
 
 const closeCart = () => {
@@ -39,17 +20,12 @@ const closeCart = () => {
 };
 
 const switchCategory = (categoryId: string) => {
-  router.push(routeOfCategory(categoryId));
+  router.push(`/products/${categoryId}`);
 };
 
 const isCategoryActive = (categoryId: string) => {
-  return route.path === routeOfCategory(categoryId);
+  return route.path === `/products/${categoryId}`;
 };
-
-onMounted(() => {
-  void loadCategories();
-  void cartStore.loadCart();
-});
 </script>
 
 <template>
@@ -58,7 +34,7 @@ onMounted(() => {
     <div class="products-header">
       <div class="category-tabs">
         <button
-          v-for="cat in categories"
+          v-for="cat in CATEGORIES"
           :key="cat.id"
           class="category-tab"
           :class="{ active: isCategoryActive(cat.id) }"
@@ -66,12 +42,6 @@ onMounted(() => {
         >
           {{ cat.name }}
         </button>
-        <span v-if="loadingCategories && categories.length === 0" class="category-tab-loading">
-          分类加载中...
-        </span>
-        <span v-else-if="!loadingCategories && categories.length === 0" class="category-tab-loading">
-          暂无分类
-        </span>
       </div>
       <button class="cart-btn" @click="openCart">
         <svg
@@ -132,7 +102,6 @@ onMounted(() => {
 .category-tabs {
   display: flex;
   gap: 4px;
-  align-items: center;
 }
 
 .category-tab {
@@ -156,12 +125,6 @@ onMounted(() => {
     background: #ffedd5;
     font-weight: 600;
   }
-}
-
-.category-tab-loading {
-  padding: 0 8px;
-  font-size: $text-sm;
-  color: $muted-foreground;
 }
 
 .cart-btn {

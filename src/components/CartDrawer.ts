@@ -1,4 +1,4 @@
-import { defineComponent, onMounted, ref } from 'vue/dist/vue.esm-bundler.js';
+import { defineComponent } from 'vue/dist/vue.esm-bundler.js';
 import { useCartStore } from '@/stores/cart';
 import { useOrderStore } from '@/stores/order';
 import { useRouter } from 'vue-router';
@@ -12,34 +12,14 @@ export default defineComponent({
     const orderStore = useOrderStore();
     const router = useRouter();
 
-    const submitting = ref(false);
-    const errorMsg = ref('');
+    const handleDelete = (id: string) => cartStore.delCart(id);
 
-    const handleDelete = async (id: string) => {
-      errorMsg.value = '';
-      try {
-        await cartStore.delCart(id);
-      } catch (error) {
-        errorMsg.value = (error as Error)?.message || '删除失败，请稍后重试';
-      }
-    };
-
-    const handleCheckout = async () => {
-      if (cartStore.cartList.length === 0 || submitting.value) return;
-
-      submitting.value = true;
-      errorMsg.value = '';
-      try {
-        // 订单号 / 时间 / 金额均由服务端生成，下单成功后服务端会清空购物车
-        await orderStore.createOrder(cartStore.cartList, cartStore.totalPrice);
-        await cartStore.loadCart();
-        emit('close');
-        router.push('/orders');
-      } catch (error) {
-        errorMsg.value = (error as Error)?.message || '下单失败，请稍后重试';
-      } finally {
-        submitting.value = false;
-      }
+    const handleCheckout = () => {
+      if (cartStore.cartList.length === 0) return;
+      orderStore.createOrder(cartStore.cartList, cartStore.totalPrice);
+      cartStore.clearCart();
+      emit('close');
+      router.push('/orders');
     };
 
     const handleOverlayClick = (e: MouseEvent) => {
@@ -48,18 +28,7 @@ export default defineComponent({
       }
     };
 
-    onMounted(() => {
-      void cartStore.loadCart();
-    });
-
-    return {
-      cartStore,
-      submitting,
-      errorMsg,
-      handleDelete,
-      handleCheckout,
-      handleOverlayClick,
-    };
+    return { cartStore, handleDelete, handleCheckout, handleOverlayClick };
   },
   template: `
     <Teleport to="body">
@@ -98,9 +67,8 @@ export default defineComponent({
                 <span class="total-label">合计：</span>
                 <span class="total-price">¥{{ cartStore.totalPrice }}</span>
               </div>
-              <p v-if="errorMsg" class="drawer-error">{{ errorMsg }}</p>
-              <button class="btn btn-primary btn-block btn-lg" :disabled="cartStore.cartList.length === 0 || submitting" @click="handleCheckout">
-                {{ submitting ? '提交中...' : '结算下单' }}
+              <button class="btn btn-primary btn-block btn-lg" :disabled="cartStore.cartList.length === 0" @click="handleCheckout">
+                结算下单
               </button>
             </div>
           </div>

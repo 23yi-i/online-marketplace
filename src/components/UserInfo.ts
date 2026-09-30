@@ -7,8 +7,8 @@ export default defineComponent({
   emits: ['logout'],
   setup(_props, { emit }) {
     const userStore = useUserStore();
-    const handleLogout = async () => {
-      await userStore.logout();
+    const handleLogout = () => {
+      userStore.logout();
       emit('logout');
     };
     return { userStore, handleLogout };

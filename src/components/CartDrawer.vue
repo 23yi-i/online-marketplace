@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue';
 import { useCartStore } from '@/stores/cart';
 import { useOrderStore } from '@/stores/order';
 import { useRouter } from 'vue-router';
@@ -12,34 +11,17 @@ const emit = defineEmits<{
   (e: 'close'): void;
 }>();
 
-const submitting = ref(false);
-const errorMsg = ref('');
-
-const handleDelete = async (id: string) => {
-  errorMsg.value = '';
-  try {
-    await cartStore.delCart(id);
-  } catch (error) {
-    errorMsg.value = (error as Error)?.message || '删除失败，请稍后重试';
-  }
+const handleDelete = (id: string) => {
+  cartStore.delCart(id);
 };
 
-const handleCheckout = async () => {
-  if (cartStore.cartList.length === 0 || submitting.value) return;
+const handleCheckout = () => {
+  if (cartStore.cartList.length === 0) return;
 
-  submitting.value = true;
-  errorMsg.value = '';
-  try {
-    // 订单号 / 时间 / 金额均由服务端生成，下单成功后服务端会清空购物车
-    await orderStore.createOrder(cartStore.cartList, cartStore.totalPrice);
-    await cartStore.loadCart();
-    emit('close');
-    router.push('/orders');
-  } catch (error) {
-    errorMsg.value = (error as Error)?.message || '下单失败，请稍后重试';
-  } finally {
-    submitting.value = false;
-  }
+  orderStore.createOrder(cartStore.cartList, cartStore.totalPrice);
+  cartStore.clearCart();
+  emit('close');
+  router.push('/orders');
 };
 
 const handleOverlayClick = (e: MouseEvent) => {
@@ -47,10 +29,6 @@ const handleOverlayClick = (e: MouseEvent) => {
     emit('close');
   }
 };
-
-onMounted(() => {
-  void cartStore.loadCart();
-});
 </script>
 
 <template>
@@ -116,13 +94,12 @@ onMounted(() => {
               <span class="total-label">合计：</span>
               <span class="total-price">¥{{ cartStore.totalPrice }}</span>
             </div>
-            <p v-if="errorMsg" class="drawer-error">{{ errorMsg }}</p>
             <button
               class="btn btn-primary btn-block btn-lg"
-              :disabled="cartStore.cartList.length === 0 || submitting"
+              :disabled="cartStore.cartList.length === 0"
               @click="handleCheckout"
             >
-              {{ submitting ? '提交中...' : '结算下单' }}
+              结算下单
             </button>
           </div>
         </div>
@@ -311,16 +288,6 @@ onMounted(() => {
   font-size: $text-2xl;
   font-weight: 700;
   color: $destructive;
-}
-
-.drawer-error {
-  margin: 0;
-  padding: 8px 10px;
-  border-radius: $radius-md;
-  background: #fee2e2;
-  color: #991b1b;
-  font-size: $text-xs;
-  text-align: center;
 }
 
 // 抽屉过渡动画

@@ -1,4 +1,4 @@
-import { defineComponent, computed, ref, onMounted } from 'vue/dist/vue.esm-bundler.js';
+import { defineComponent, ref, onMounted } from 'vue/dist/vue.esm-bundler.js';
 import { useUserStore } from '@/stores/user';
 import { useCartStore } from '@/stores/cart';
 import { useOrderStore } from '@/stores/order';
@@ -17,7 +17,6 @@ export default defineComponent({
     const orderStore = useOrderStore();
     const router = useRouter();
     const showLoginModal = ref(false);
-    const loginError = ref('');
 
     onMounted(() => {
       if (!userStore.isLogin) {
@@ -25,39 +24,25 @@ export default defineComponent({
       }
     });
 
-    const handleLogin = async (data: { account: string; password: string }) => {
-      loginError.value = '';
-      const success = await userStore.login(data.account, data.password);
+    const handleLogin = (data: { account: string; password: string }) => {
+      const success = userStore.login(data.account, data.password);
       if (success) {
         showLoginModal.value = false;
-        // 登录成功后拉取服务端购物车与订单
-        await cartStore.loadCart();
-        await orderStore.loadOrders();
-      } else {
-        loginError.value = userStore.loginError || '账号或密码错误';
       }
     };
 
-    const handleLogout = async () => {
-      await userStore.logout();
-      await cartStore.loadCart();
+    const handleLogout = () => {
+      cartStore.clearCart();
       router.push('/products');
     };
 
-    const stats = computed(() => [
+    const stats = [
       { label: '购物车商品', value: cartStore.totalCount, icon: '🛒', color: 'indigo' },
       { label: '订单数量', value: orderStore.orderList.length, icon: '📋', color: 'emerald' },
       { label: '累计消费', value: `¥${orderStore.totalSpent}`, icon: '💰', color: 'amber' },
-    ]);
+    ];
 
-    return {
-      userStore,
-      showLoginModal,
-      loginError,
-      handleLogin,
-      handleLogout,
-      stats,
-    };
+    return { userStore, showLoginModal, handleLogin, handleLogout, stats };
   },
   template: `
     <div class="user-page">
@@ -111,7 +96,6 @@ export default defineComponent({
 
       <Modal v-model:visible="showLoginModal" title="用户登录">
         <LoginForm @login="handleLogin" />
-        <p v-if="loginError" class="login-error">{{ loginError }}</p>
       </Modal>
     </div>
   `,
