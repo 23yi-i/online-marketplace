@@ -46,8 +46,8 @@ logging:
 
 mall:
   jwt:
-    # 设置jwt签名加密时使用的秘钥
-    user-secret-key: mallitcast
+    # 设置jwt签名加密时使用的秘钥（通过环境变量注入，禁止写死在仓库中）
+    user-secret-key: ${MALL_JWT_USER_SECRET}
     # 设置jwt过期时间
     user-ttl: 72000000
     # 设置前端传递过来的令牌名称

@@ -91,28 +91,52 @@ mysql -u root -p --default-character-set=utf8mb4 < mall-server/src/main/resource
 redis-server --port 6379
 ```
 
-若你的 Redis 设置了密码，请同步修改 `application-dev.yml` 中的 `mall.redis.password`。
+若你的 Redis 设置了密码，请通过环境变量 `MALL_REDIS_PASSWORD` 配置（未设置密码留空）。
 
-### 3. 修改数据源配置
+### 3. 配置环境变量（数据库 / Redis / JWT）
 
-编辑 `mall-server/src/main/resources/application-dev.yml`：
+复制示例文件为本地环境文件（`.env.local` 已被 `.gitignore` 忽略，**切勿提交**）：
 
-```yaml
-mall:
-  datasource:
-    host: localhost
-    port: 3306
-    database: online_mall
-    username: root
-    password: 你的密码
-  redis:
-    host: localhost
-    port: 6379
-    password:            # 无密码留空
-    database: 0
+```bash
+cp .env.example .env.local
 ```
 
+然后按需填写：
+
+| 变量 | 说明 | 默认值 / 是否必填 |
+|---|---|---|
+| `MALL_DB_HOST` / `MALL_DB_PORT` / `MALL_DB_NAME` | 数据库地址、端口、库名 | `localhost` / `3306` / `online_mall` |
+| `MALL_DB_USERNAME` / `MALL_DB_PASSWORD` | 数据库账号和密码 | 必填 |
+| `MALL_REDIS_HOST` / `MALL_REDIS_PORT` / `MALL_REDIS_DATABASE` | Redis 地址、端口、库号 | `localhost` / `6379` / `0` |
+| `MALL_REDIS_PASSWORD` | Redis 密码 | 未设置密码时留空 |
+| `MALL_JWT_USER_SECRET` | JWT 签名密钥，请使用足够长的随机字符串（如 `openssl rand -base64 48`） | 必填 |
+
+`application-dev.yml` 与 `application.yml` 只引用上述环境变量，仓库中不再保存任何真实凭据；缺少必填变量时应用会启动失败。
+
+建议为商城单独创建最小权限的数据库账号（不要使用 `root`）：
+
+```sql
+CREATE USER 'mall_app'@'localhost' IDENTIFIED BY '换成强密码';
+GRANT SELECT, INSERT, UPDATE, DELETE ON online_mall.* TO 'mall_app'@'localhost';
+```
+
+> 如果 `MALL_DB_HOST` 使用 `127.0.0.1`，请把 `'mall_app'@'localhost'` 换成 `'mall_app'@'127.0.0.1'`。
+> 上面「初始化数据库」中的 `mysql -uroot -p < init.sql` 需要能建库建表的账号；应用运行账号只需增删改查权限。
+
 ## 四、启动
+
+### 方式一：PowerShell 一键启动（推荐）
+
+```powershell
+cd backend
+./run-dev.ps1
+```
+
+脚本会读取同目录 `.env.local` 中的环境变量，执行 `mvn -pl mall-server -am -DskipTests package` 构建，然后用 `java -jar` 启动后端。
+
+### 方式二：手动设置环境变量后启动
+
+确保已按第 3 步设置好 `MALL_*` 环境变量（或已加载 `.env.local`），再执行：
 
 ```bash
 cd backend
@@ -120,10 +144,11 @@ mvn clean package -DskipTests
 java -jar mall-server/target/mall-server-1.0-SNAPSHOT.jar
 ```
 
-或开发期直接运行：
+或开发期以 Maven 方式运行（需先把依赖模块安装到本地仓库）：
 
 ```bash
-mvn spring-boot:run -pl mall-server -am
+mvn -pl mall-server -am -DskipTests install
+mvn -f mall-server/pom.xml spring-boot:run
 ```
 
 启动成功后：
