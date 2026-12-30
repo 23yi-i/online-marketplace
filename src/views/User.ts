@@ -1,4 +1,4 @@
-import { defineComponent, ref, onMounted } from 'vue/dist/vue.esm-bundler.js';
+import { defineComponent, computed, ref, onMounted } from 'vue/dist/vue.esm-bundler.js';
 import { useUserStore } from '@/stores/user';
 import { useCartStore } from '@/stores/cart';
 import { useOrderStore } from '@/stores/order';
@@ -17,6 +17,10 @@ export default defineComponent({
     const orderStore = useOrderStore();
     const router = useRouter();
     const showLoginModal = ref(false);
+    const loginError = ref('');
+    const registering = ref(false);
+    const authPending = ref(false);
+    const authSuccess = ref('');
 
     onMounted(() => {
       if (!userStore.isLogin) {
@@ -24,25 +28,85 @@ export default defineComponent({
       }
     });
 
-    const handleLogin = (data: { account: string; password: string }) => {
-      const success = userStore.login(data.account, data.password);
-      if (success) {
-        showLoginModal.value = false;
+    const handleLogin = async (data: { account: string; password: string }) => {
+      if (authPending.value) return;
+      loginError.value = '';
+      authSuccess.value = '';
+      authPending.value = true;
+      try {
+        const success = await userStore.login(data.account, data.password);
+        if (success) {
+          showLoginModal.value = false;
+          await router.push('/products');
+          await orderStore.loadOrders();
+        } else {
+          loginError.value = userStore.loginError || '账号或密码错误';
+        }
+      } finally {
+        authPending.value = false;
       }
     };
 
-    const handleLogout = () => {
-      cartStore.clearCart();
+    const toggleAuthMode = () => {
+      registering.value = !registering.value;
+      loginError.value = '';
+      authSuccess.value = '';
+    };
+
+    const openRegister = () => {
+      if (!registering.value) toggleAuthMode();
+      showLoginModal.value = true;
+    };
+
+    const openLogin = () => {
+      if (registering.value) toggleAuthMode();
+      showLoginModal.value = true;
+    };
+
+    const handleRegister = async (data: { account: string; password: string }) => {
+      if (authPending.value) return;
+      loginError.value = '';
+      authPending.value = true;
+      try {
+        const result = await userStore.register(data.account, data.password);
+        if (result.success) {
+          registering.value = false;
+          authSuccess.value = '注册成功，请登录';
+        } else {
+          loginError.value = result.message;
+        }
+      } finally {
+        authPending.value = false;
+      }
+    };
+
+    const handleLogout = async () => {
+      await userStore.logout();
+      await cartStore.loadCart();
       router.push('/products');
     };
 
-    const stats = [
+    const stats = computed(() => [
       { label: '购物车商品', value: cartStore.totalCount, icon: '🛒', color: 'indigo' },
       { label: '订单数量', value: orderStore.orderList.length, icon: '📋', color: 'emerald' },
       { label: '累计消费', value: `¥${orderStore.totalSpent}`, icon: '💰', color: 'amber' },
-    ];
+    ]);
 
-    return { userStore, showLoginModal, handleLogin, handleLogout, stats };
+    return {
+      userStore,
+      showLoginModal,
+      loginError,
+      registering,
+      authPending,
+      authSuccess,
+      openLogin,
+      openRegister,
+      toggleAuthMode,
+      handleLogin,
+      handleRegister,
+      handleLogout,
+      stats,
+    };
   },
   template: `
     <div class="user-page">
@@ -55,7 +119,8 @@ export default defineComponent({
         <div class="prompt-icon">🔐</div>
         <h2>请先登录</h2>
         <p>登录后可查看您的个人信息和订单记录</p>
-        <button class="btn btn-primary btn-lg" @click="showLoginModal = true">立即登录</button>
+        <button class="btn btn-primary btn-lg" @click="openLogin">立即登录</button>
+        <button class="btn btn-lg auth-switch" @click="openRegister">立即注册</button>
       </div>
 
       <div v-else class="user-content">
@@ -94,8 +159,16 @@ export default defineComponent({
         </div>
       </div>
 
-      <Modal v-model:visible="showLoginModal" title="用户登录">
-        <LoginForm @login="handleLogin" />
+      <Modal v-model:visible="showLoginModal" :title="registering ? '用户注册' : '用户登录'">
+        <p v-if="authSuccess" role="status" class="auth-success">{{ authSuccess }}</p>
+        <LoginForm
+          :registering="registering"
+          :loading="authPending"
+          @login="handleLogin"
+          @register="handleRegister"
+          @toggle-mode="toggleAuthMode"
+        />
+        <p v-if="loginError" role="alert" class="login-error">{{ loginError }}</p>
       </Modal>
     </div>
   `,

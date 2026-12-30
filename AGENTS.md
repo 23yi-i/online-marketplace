@@ -74,6 +74,23 @@
 
 > 类型选择说明：用户明确要求"全部使用 Mock 本地模拟数据，无需后端接口"，且 Pinia 需开启数据持久化，因此商品/用户为 demo-mock，购物车/订单/登录态为 local-persist。
 
+> ⚠️ **更新（已接入真实后端）**：上表描述的是最初的纯前端原型方案。后续需求变更为「按 `Smart-ordering-system` 的技术栈补齐后端」，因此数据来源已改为真实接口，上表中除「用户信息持久化」外均已废弃：
+>
+> | 数据/操作 | 当前实现 |
+> |---|---|
+> | 用户登录/注册 | `POST /user/user/login`、`POST /user/user/register`，服务端校验并签发 JWT |
+> | 登录态持久化 | Pinia user store + `pinia-plugin-persistedstate`（key `vue-shop-user`）持久化 `isLogin`/`userInfo`/`token` |
+> | 商品/分类数据 | `GET /user/category/list`、`GET /user/product/list`、`GET /user/product/{id}` |
+> | 购物车 | 服务端落库，`/user/shoppingCart/*`，本地不再持久化 |
+> | 订单 | 服务端落库，`/user/order/*`，本地不再持久化 |
+> | 订单号 | 由服务端生成（`ORD` + 时间戳 + 随机数） |
+>
+> `src/mock/` 目录已删除；所有请求统一走 `src/api/`（原生 `fetch`，无第三方依赖），开发环境由 Vite 代理 `/api` → `http://localhost:8081`。
+> **端口说明**：商城后端固定 **8081**。苍穹外卖 `Smart-ordering-system` 占用 8080，且其 C 端接口同样位于 `/user/**`，与本项目有 10 个路径完全重名（如 `/user/user/login`、`/user/category/list`、`/user/shoppingCart/*`、`/user/order/*`），因此两个后端不可同时监听同一端口，否则前端会静默拿到错误实现的数据。
+> 后端代码位于 `backend/`，接口契约见 `backend/API.md`，启动说明见 `backend/README.md`。
+>
+> 另注：`src/views/*.ts` 与 `src/components/*.ts`（选项式 API 版本）才是当前真正渲染的组件，`router/index.ts` 直接按显式 `.ts` 路径导入；同名 `.vue` 文件为未被引用的并存副本，两者均已同步改造。
+
 ---
 
 ## Pinia 仓库规划

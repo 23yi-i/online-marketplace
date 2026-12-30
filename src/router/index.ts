@@ -2,8 +2,6 @@ import { createRouter, createWebHashHistory, type RouteRecordRaw } from 'vue-rou
 import { useUserStore } from '@/stores/user';
 import User from '@/views/User.ts';
 import Products from '@/views/Products.ts';
-import Category1 from '@/views/Category1.ts';
-import Category2 from '@/views/Category2.ts';
 import Orders from '@/views/Orders.ts';
 
 const routes: RouteRecordRaw[] = [
@@ -26,14 +24,14 @@ const routes: RouteRecordRaw[] = [
   {
     path: '/category1',
     name: 'Category1',
-    component: Category1,
-    meta: { requiresAuth: true },
+    component: Products,
+    meta: { requiresAuth: true, catalogCategory: 'category1' },
   },
   {
     path: '/category2',
     name: 'Category2',
-    component: Category2,
-    meta: { requiresAuth: true },
+    component: Products,
+    meta: { requiresAuth: true, catalogCategory: 'category2' },
   },
   {
     path: '/orders',

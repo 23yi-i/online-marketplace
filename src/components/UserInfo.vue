@@ -7,8 +7,8 @@ const emit = defineEmits<{
   (e: 'logout'): void;
 }>();
 
-const handleLogout = () => {
-  userStore.logout();
+const handleLogout = async () => {
+  await userStore.logout();
   emit('logout');
 };
 </script>

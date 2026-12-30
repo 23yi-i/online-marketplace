@@ -43,6 +43,14 @@
   margin: 0;
 }
 
+.auth-switch {
+  align-self: center;
+  color: #4338ca;
+
+  &:hover:not(:disabled) { text-decoration: underline; }
+  &:focus-visible { outline: 2px solid currentColor; }
+}
+
 .btn {
   display: inline-flex;
   align-items: center;

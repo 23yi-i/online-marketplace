@@ -139,3 +139,29 @@
   .empty-icon { font-size: 64px; margin-bottom: 12px; opacity: 0.6; }
   p { font-size: 14px; margin: 0; }
 }
+.catalog-controls,
+.catalog-pagination {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  color: $muted-foreground;
+
+  button,
+  select {
+    padding: 6px 10px;
+    border: 1px solid $border;
+    border-radius: $radius-md;
+    background: $card;
+    color: $foreground;
+    font: inherit;
+  }
+
+  select:focus-visible {
+    outline: 2px solid $primary;
+    outline-offset: 2px;
+  }
+}
+
+.catalog-controls { justify-content: flex-end; }
+.catalog-pagination { justify-content: center; }

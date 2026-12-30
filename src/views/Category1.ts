@@ -1,5 +1,6 @@
-import { defineComponent, computed, ref } from 'vue/dist/vue.esm-bundler.js';
-import { MOCK_PRODUCTS, type IProduct } from '@/mock/products';
+import { defineComponent, onMounted, ref } from 'vue/dist/vue.esm-bundler.js';
+import { pageProducts } from '@/api/product';
+import type { IProduct } from '@/api/types';
 import GoodsCard from '@/components/GoodsCard.ts';
 import CartDrawer from '@/components/CartDrawer.ts';
 import { useCartStore } from '@/stores/cart';
@@ -11,16 +12,51 @@ export default defineComponent({
   setup() {
     const cartStore = useCartStore();
     const showCart = ref(false);
-    const categoryId = 'category1';
+    const products = ref<IProduct[]>([]);
+    const loading = ref(false);
+    const errorMsg = ref('');
+    /** 后端 categoryId=1 对应「数码产品」，见 API.md 第 8 节 */
+    const categoryId = '1';
 
-    const products = computed(() =>
-      MOCK_PRODUCTS.filter(p => p.categoryId === categoryId)
-    );
+    const loadProducts = async () => {
+      loading.value = true;
+      errorMsg.value = '';
+      try {
+        const page = await pageProducts({
+          categoryId,
+          page: 1,
+          pageSize: 100,
+        });
+        products.value = page.records;
+      } catch (error) {
+        products.value = [];
+        errorMsg.value = (error as Error)?.message || '商品加载失败';
+      } finally {
+        loading.value = false;
+      }
+    };
 
-    const openCart = () => { showCart.value = true; };
+    const openCart = () => {
+      showCart.value = true;
+      void cartStore.loadCart();
+    };
     const closeCart = () => { showCart.value = false; };
 
-    return { products, showCart, openCart, closeCart, cartStore };
+    onMounted(() => {
+      void loadProducts();
+      void cartStore.loadCart();
+    });
+
+    return {
+      products,
+      loading,
+      errorMsg,
+      loadProducts,
+      showCart,
+      openCart,
+      closeCart,
+      cartStore,
+    };
   },
   template: `
     <div class="category-page">
@@ -39,7 +75,23 @@ export default defineComponent({
         </button>
       </div>
 
-      <div class="products-grid">
+      <div v-if="loading" class="empty-state">
+        <div class="empty-icon">⏳</div>
+        <p>加载中...</p>
+      </div>
+
+      <div v-else-if="errorMsg" class="empty-state">
+        <div class="empty-icon">⚠️</div>
+        <p>{{ errorMsg }}</p>
+        <button class="btn btn-primary" @click="loadProducts">重新加载</button>
+      </div>
+
+      <div v-else-if="products.length === 0" class="empty-state">
+        <div class="empty-icon">📦</div>
+        <p>暂无商品</p>
+      </div>
+
+      <div v-else class="products-grid">
         <GoodsCard v-for="product in products" :key="product.id" :goods="product" />
       </div>
 
